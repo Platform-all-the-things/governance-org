@@ -1,0 +1,72 @@
+# Reusable: package every application/library chart under charts/ and push it as an OCI
+# artifact to GHCR with provenance, from a tag matching v<major>.<minor>.<patch> only.
+#
+# Caller needs permissions: contents: read, packages: write, id-token: write, attestations: write
+name: helm-chart-publish
+
+on:
+  workflow_call:
+    inputs:
+      registry:
+        type: string
+        default: ghcr.io
+      image-namespace:
+        description: GHCR path charts are pushed under, e.g. ghcr.io/<namespace>/charts/<chart-name>
+        type: string
+        default: ""   # empty = github.repository_owner/charts
+
+env:
+  HELM_VERSION: v4.3.3
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Check tag follows v<major>.<minor>.<patch>
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag '$tag' is not v<major>.<minor>.<patch>"; exit 1; }
+          echo "CHART_VERSION=${tag#v}" >> "$GITHUB_ENV"
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ${{ inputs.registry }} -u "${{ github.actor }}" --password-stdin
+      - name: Package and push each chart
+        id: push
+        env:
+          NAMESPACE: ${{ inputs.image-namespace }}
+          REGISTRY: ${{ inputs.registry }}
+        run: |
+          set -euo pipefail
+          ns="${NAMESPACE:-${{ github.repository_owner }}/charts}"
+          mkdir -p dist/pkg
+          digests=""
+          for chart in charts/*/; do
+            chart="${chart%/}"; name="$(basename "$chart")"
+            [ -f "$chart/Chart.yaml" ] || continue
+            if grep -q '^dependencies:' "$chart/Chart.yaml"; then helm dependency build "$chart"; fi
+            helm package "$chart" --version "$CHART_VERSION" --app-version "$CHART_VERSION" -d dist/pkg
+            pkg="dist/pkg/${name}-${CHART_VERSION}.tgz"
+            out=$(helm push "$pkg" "oci://${REGISTRY}/${ns}" 2>&1 | tee /dev/stderr)
+            digest=$(printf '%s\n' "$out" | grep -o 'Digest: sha256:[0-9a-f]*' | tail -1 | awk '{print $2}')
+            echo "${REGISTRY}/${ns}/${name}@${digest}" >> dist/pkg/refs.txt
+            digests="$digests dist/pkg/${name}-${CHART_VERSION}.tgz"
+          done
+          echo "packages=$digests" >> "$GITHUB_OUTPUT"
+      - name: Attest provenance for each chart
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.push.outputs.packages }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chart-package-refs
+          path: dist/pkg/refs.txt

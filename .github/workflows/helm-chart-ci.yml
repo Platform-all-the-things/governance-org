@@ -1,0 +1,166 @@
+# Reusable chart CI for every repository that ships Helm charts.
+# Lint, render, schema-validate and policy-check each chart against every cloud adapter
+# (local, GKE, AKS, EKS; EKS is render-and-lint only), then install on a kind cluster.
+#
+# Caller (in the chart repository):
+#   jobs:
+#     charts:
+#       uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@main
+#       with:
+#         governance-ref: main
+name: helm-chart-ci
+
+on:
+  workflow_call:
+    inputs:
+      governance-ref:
+        description: governance-org ref whose lints and tools are used (keep equal to the ref in `uses:`)
+        type: string
+        default: main
+      adapters-path:
+        description: Path of the cloud adapter values in the caller repo; empty means use foundation-cluster's
+        type: string
+        default: ""
+      adapters-ref:
+        description: foundation-cluster ref to take adapters from when adapters-path is empty
+        type: string
+        default: main
+      providers:
+        type: string
+        default: local gke aks eks
+      kubernetes-version:
+        type: string
+        default: 1.33.0
+      kind-install:
+        description: Install the application charts on a kind cluster and run helm test
+        type: boolean
+        default: true
+      cloud-adapter-chart:
+        description: Chart reference for the cluster adapter installed before the charts under test
+        type: string
+        default: oci://ghcr.io/platform-all-the-things/charts/cloud-adapter
+      cloud-adapter-version:
+        type: string
+        default: ""
+      namespace:
+        description: Namespace the charts are installed into on kind (<profile>-<subject>)
+        type: string
+        default: foundation-smoke
+      extra-check:
+        description: Optional script in the caller repo run after the matrix (for example guard checks)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.3.3
+  KUBECONFORM_VERSION: v0.8.0
+  PYYAML_VERSION: 6.0.3
+
+jobs:
+  render-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          ref: ${{ inputs.governance-ref }}
+          path: .governance
+          persist-credentials: false
+      - if: inputs.adapters-path == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/foundation-cluster
+          ref: ${{ inputs.adapters-ref }}
+          path: .foundation-cluster
+          sparse-checkout: adapters
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Install kubeconform and PyYAML
+        run: |
+          go install "github.com/yannh/kubeconform/cmd/kubeconform@${KUBECONFORM_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
+      - name: Render matrix
+        env:
+          PROVIDERS: ${{ inputs.providers }}
+          K8S_VERSION: ${{ inputs.kubernetes-version }}
+          ADAPTERS_PATH: ${{ inputs.adapters-path }}
+        run: |
+          adapters="${ADAPTERS_PATH:-.foundation-cluster/adapters}"
+          .governance/tools/helm_render_matrix.sh . "$adapters"
+      - name: Extra check
+        if: inputs.extra-check != ''
+        env:
+          EXTRA_CHECK: ${{ inputs.extra-check }}
+        run: '"./$EXTRA_CHECK"'
+      - name: Keep rendered manifests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rendered-manifests
+          path: dist/rendered
+          retention-days: 7
+
+  kind-install:
+    if: inputs.kind-install
+    needs: render-matrix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: inputs.adapters-path == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/foundation-cluster
+          ref: ${{ inputs.adapters-ref }}
+          path: .foundation-cluster
+          sparse-checkout: adapters
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: chart-ci
+      - name: Install cloud adapter, then every application chart, then helm test
+        env:
+          ADAPTERS_PATH: ${{ inputs.adapters-path }}
+          ADAPTER_CHART: ${{ inputs.cloud-adapter-chart }}
+          ADAPTER_VERSION: ${{ inputs.cloud-adapter-version }}
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          set -euo pipefail
+          adapters="${ADAPTERS_PATH:-.foundation-cluster/adapters}"
+          local_values="$adapters/local/values.yaml"
+          # The adapter creates the platform namespaces with Pod Security "restricted".
+          if [ -f charts/cloud-adapter/Chart.yaml ]; then
+            helm upgrade --install cloud-adapter charts/cloud-adapter -n kube-system -f "$local_values" --wait
+          else
+            helm upgrade --install cloud-adapter "$ADAPTER_CHART" ${ADAPTER_VERSION:+--version "$ADAPTER_VERSION"} \
+              -n kube-system -f "$local_values" --wait
+          fi
+          kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE"
+          for chart in charts/*/; do
+            chart="${chart%/}"; name="$(basename "$chart")"
+            [ "$name" = cloud-adapter ] && continue
+            grep -Eq '^type:[[:space:]]*library' "$chart/Chart.yaml" && continue
+            if grep -q '^dependencies:' "$chart/Chart.yaml"; then helm dependency build "$chart"; fi
+            env_values=()
+            [ -f "$chart/values-local.yaml" ] && env_values=(-f "$chart/values-local.yaml")
+            helm upgrade --install "$name" "$chart" -n "$NAMESPACE" -f "$local_values" "${env_values[@]}" \
+              --wait --timeout 5m
+            helm test "$name" -n "$NAMESPACE" --timeout 2m
+          done
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get all,events -A --sort-by=.lastTimestamp | tail -80
