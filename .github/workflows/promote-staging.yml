@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "artifact=evidence-staging-$RC_TAG" >> "$GITHUB_OUTPUT"
-          m=$(ls "$RUNNER_TEMP"/evidence/*.json | head -n 1)
+          m=$(find "$RUNNER_TEMP/evidence" -name "*.json" -type f | head -n 1)
           echo "MANIFEST=$m" >> "$GITHUB_ENV"
           # The approvals endpoint lists the reviewers who approved this run's environment gate.
           approver=$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals" --jq '[.[] | select(.state=="approved")][0].user.login // empty')

@@ -82,7 +82,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          m=$(ls "$RUNNER_TEMP"/evidence/*.json | head -n 1)
+          m=$(find "$RUNNER_TEMP/evidence" -name "*.json" -type f | head -n 1)
           echo "MANIFEST=$m" >> "$GITHUB_ENV"
           approver=$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals" --jq '[.[] | select(.state=="approved")][0].user.login // empty')
           [ -n "$approver" ] || { echo "no recorded approval for this run: the production environment needs required reviewers (compliance)"; exit 1; }
