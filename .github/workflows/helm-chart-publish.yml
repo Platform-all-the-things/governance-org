@@ -1,0 +1,117 @@
+# Reusable: package every application/library chart under charts/ and push it as an OCI
+# artifact to GHCR with provenance, from a tag matching v<major>.<minor>.<patch> only,
+# and only when that tag's commit is reachable from the default branch (so publishing
+# always follows a merge that already passed helm-chart-ci.yml, never an unreviewed branch).
+#
+# Caller needs permissions: contents: read, packages: write, id-token: write, attestations: write
+name: helm-chart-publish
+
+on:
+  workflow_call:
+    inputs:
+      registry:
+        type: string
+        default: ghcr.io
+      image-namespace:
+        description: GHCR path charts are pushed under, e.g. ghcr.io/<namespace>/charts/<chart-name>
+        type: string
+        default: ""   # empty = github.repository_owner/charts
+      default-branch:
+        description: Branch the tagged commit must be reachable from
+        type: string
+        default: main
+
+env:
+  HELM_VERSION: v4.3.3
+
+jobs:
+  verify-tag:
+    runs-on: ubuntu-latest
+    outputs:
+      chart-version: ${{ steps.check.outputs.chart_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag is v<major>.<minor>.<patch> and reachable from the default branch
+        id: check
+        env:
+          DEFAULT_BRANCH: ${{ inputs.default-branch }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag '$tag' is not v<major>.<minor>.<patch>"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH" || {
+            echo "tag '$tag' (commit $GITHUB_SHA) is not reachable from origin/$DEFAULT_BRANCH; refusing to publish from an unmerged commit"
+            exit 1
+          }
+          echo "chart_version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  discover:
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    outputs:
+      charts: ${{ steps.list.outputs.charts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          charts=$(for d in charts/*/; do [ -f "$d/Chart.yaml" ] && basename "$d"; done | jq -R -s -c 'split("\n")[:-1]')
+          echo "charts=$charts" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [verify-tag, discover]
+    strategy:
+      matrix:
+        chart: ${{ fromJson(needs.discover.outputs.charts) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      CHART_VERSION: ${{ needs.verify-tag.outputs.chart-version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ${{ inputs.registry }} -u "${{ github.actor }}" --password-stdin
+      - name: Package and push
+        id: push
+        env:
+          NAMESPACE: ${{ inputs.image-namespace }}
+          REGISTRY: ${{ inputs.registry }}
+          CHART: ${{ matrix.chart }}
+        run: |
+          set -euo pipefail
+          ns="${NAMESPACE:-${{ github.repository_owner }}/charts}"
+          chart="charts/$CHART"
+          if grep -q '^dependencies:' "$chart/Chart.yaml"; then helm dependency build "$chart"; fi
+          mkdir -p dist/pkg
+          helm package "$chart" --version "$CHART_VERSION" --app-version "$CHART_VERSION" -d dist/pkg
+          pkg="dist/pkg/${CHART}-${CHART_VERSION}.tgz"
+          out=$(helm push "$pkg" "oci://${REGISTRY}/${ns}" 2>&1 | tee /dev/stderr)
+          digest=$(printf '%s\n' "$out" | grep -o 'Digest: sha256:[0-9a-f]*' | tail -1 | awk '{print $2}')
+          [ -n "$digest" ] || { echo "could not read a pushed digest from helm push output"; exit 1; }
+          ref="${REGISTRY}/${ns}/${CHART}"
+          echo "$ref@$digest" > "dist/pkg/${CHART}.ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Attest provenance for the pushed OCI artifact
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.ref }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chart-package-ref-${{ matrix.chart }}
+          path: dist/pkg/${{ matrix.chart }}.ref

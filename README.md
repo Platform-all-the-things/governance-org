@@ -15,6 +15,10 @@ to one person, so the demos prove ruleset mechanics (approval per team, author e
 | `lint/check_licence.py` | Checks that a repository carries the Apache-2.0 licence file. |
 | `lint/baseline_scan.py` | Looks for secret-shaped strings and the demo canary pattern. |
 | `config/forbidden-terms.sha256` | SHA-256 hashes of blocked terms, one per line. |
+| `lint/helm_policy.py` | Policy checks for Helm charts: chart metadata grammar and ownership, plus org labels, digest pinning, security context and load-balancer rules on rendered manifests. Used by `tools/helm_render_matrix.sh` and the reusable chart workflows. |
+| `tools/helm_render_matrix.sh` | Lints, renders, schema-validates (kubeconform) and policy-checks every chart in a caller repo against every cloud adapter (local, GKE, AKS, EKS) and environment. Called by `.github/workflows/helm-chart-ci.yml`. |
+| `.github/workflows/helm-chart-ci.yml` | Reusable workflow (`workflow_call`) any chart repo includes for its chart CI: render matrix, then install on a kind cluster and `helm test`. |
+| `.github/workflows/helm-chart-publish.yml` | Reusable workflow that packages every chart as an OCI artifact, pushes it to GHCR on a `v<major>.<minor>.<patch>` tag, and attests build provenance. |
 | `tests/` | Unit tests for the lints. |
 
 ## Naming grammar
