@@ -93,10 +93,10 @@ jobs:
         run: |
           set -euo pipefail
           ns="${NAMESPACE:-${{ github.repository_owner }}/charts}"
-          chart="charts/$CHART"
-          if grep -q '^dependencies:' "$chart/Chart.yaml"; then helm dependency build "$chart"; fi
+          chart_dir="charts/$CHART"
+          if grep -q '^dependencies:' "$chart_dir/Chart.yaml"; then helm dependency build "$chart_dir"; fi
           mkdir -p dist/pkg
-          helm package "$chart" --version "$CHART_VERSION" --app-version "$CHART_VERSION" -d dist/pkg
+          helm package "$chart_dir" --version "$CHART_VERSION" --app-version "$CHART_VERSION" -d dist/pkg
           pkg="dist/pkg/${CHART}-${CHART_VERSION}.tgz"
           out=$(helm push "$pkg" "oci://${REGISTRY}/${ns}" 2>&1 | tee /dev/stderr)
           digest=$(printf '%s\n' "$out" | grep -o 'Digest: sha256:[0-9a-f]*' | tail -1 | awk '{print $2}')
