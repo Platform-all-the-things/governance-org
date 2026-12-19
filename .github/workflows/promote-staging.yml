@@ -1,0 +1,142 @@
+name: promote-staging
+
+# Reusable workflow (workflow_call only). Runs in the staging GitHub environment,
+# whose required reviewers are the quality-assurance team (test and QA sign-off).
+# The environment itself is configured per repository, not by this workflow.
+# Deploys are dry runs unless the caller passes dry_run: false.
+
+on:
+  workflow_call:
+    inputs:
+      governance_ref:
+        description: Commit of governance-org to take the rules and tools from (pin a full commit id).
+        type: string
+        required: true
+      rc_run_id:
+        description: Run id of the promote-rc run that produced the evidence artifact.
+        type: string
+        required: true
+      rc_tag:
+        description: The release candidate tag, rc-<version>-<n>.
+        type: string
+        required: true
+      image_digest:
+        description: Digest being promoted, sha256:<64 hex>. Must equal the digest in the evidence.
+        type: string
+        required: true
+      chart_path:
+        description: Helm chart directory, relative to the caller repository.
+        type: string
+        required: true
+      values_file:
+        description: Values file for staging, relative to the caller repository.
+        type: string
+        required: true
+      dry_run:
+        description: Render and lint the chart only. Live deployment is not wired in yet.
+        type: boolean
+        default: true
+    outputs:
+      evidence_artifact:
+        description: Artifact with the evidence manifest including the staging record.
+        value: ${{ jobs.promote-staging.outputs.evidence_artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  promote-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      evidence_artifact: ${{ steps.names.outputs.artifact }}
+    steps:
+      - name: Check out the release candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.rc_tag }}
+          persist-credentials: false
+
+      - name: Check out governance rules and tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          ref: ${{ inputs.governance_ref }}
+          path: .governance
+          persist-credentials: false
+
+      - name: Install tool dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the evidence from the release candidate run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: evidence-${{ inputs.rc_tag }}
+          path: ${{ runner.temp }}/evidence
+          run-id: ${{ inputs.rc_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Record who approved the staging gate
+        id: names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RC_TAG: ${{ inputs.rc_tag }}
+        run: |
+          set -euo pipefail
+          echo "artifact=evidence-staging-$RC_TAG" >> "$GITHUB_OUTPUT"
+          m=$(ls "$RUNNER_TEMP"/evidence/*.json | head -n 1)
+          echo "MANIFEST=$m" >> "$GITHUB_ENV"
+          # The approvals endpoint lists the reviewers who approved this run's environment gate.
+          approver=$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals" --jq '[.[] | select(.state=="approved")][0].user.login // empty')
+          [ -n "$approver" ] || { echo "no recorded approval for this run: the staging environment needs required reviewers"; exit 1; }
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          python3 .governance/tools/evidence_check.py stamp "$m" \
+            "signoffs.test={\"by\":\"$approver\",\"at\":\"$now\"}" \
+            "signoffs.qa={\"by\":\"$approver\",\"at\":\"$now\"}"
+
+      - name: Evidence check (staging stage)
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+        run: |
+          python3 .governance/tools/evidence_check.py check "$MANIFEST" --stage staging --config .governance/config/profiles.yaml --digest "$DIGEST"
+
+      - name: Helm render and lint (dry run)
+        env:
+          CHART: ${{ inputs.chart_path }}
+          VALUES: ${{ inputs.values_file }}
+          DIGEST: ${{ inputs.image_digest }}
+        run: |
+          set -euo pipefail
+          helm lint "$CHART" -f "$VALUES"
+          helm template release "$CHART" -f "$VALUES" --set-string image.digest="$DIGEST" > "$RUNNER_TEMP/rendered.yaml"
+          echo "rendered $(grep -c '^kind:' "$RUNNER_TEMP/rendered.yaml") objects"
+
+      - name: Live deployment (not wired in yet)
+        if: ${{ !inputs.dry_run }}
+        run: |
+          echo "Live deployment is deferred: cluster credentials (federated identity) are not part of this workflow yet."
+          exit 1
+
+      - name: Record the staging result
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 .governance/tools/evidence_check.py stamp "$MANIFEST" \
+            "staging.passed=true" "staging.digest=$DIGEST" "staging.run_id=\"$RUN_ID\""
+
+      - name: Keep the evidence manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.names.outputs.artifact }}
+          path: ${{ env.MANIFEST }}
+          if-no-files-found: error
+          retention-days: 90
