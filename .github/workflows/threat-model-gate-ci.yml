@@ -1,0 +1,29 @@
+name: threat-model-gate-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  threat-model-gate-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Run threat-model gate unit tests
+        run: python3 -m unittest discover -s tests -p "test_threat_model_gate.py" -v
+
+      - name: Run threat-model gate E2E git diff tests (happy path and refusals)
+        run: bash tests/e2e/threat_model_gate_e2e.sh

@@ -1,0 +1,103 @@
+name: threat-model-gate
+
+# Reusable workflow (workflow_call) enforcing capability row S3.3 / A3.
+# Any pull request that adds or modifies a write tool (tools.yaml), adds a write
+# ToolGrant (ToolGrant manifest or Skill write tool grant), or adds/enables a new
+# stage (stages.yaml or skills/<stage>/skill.yaml) must include a completed
+# STRIDE + OWASP LLM/agentic threat-model checklist and a Security CODEOWNER
+# review marker.
+
+on:
+  workflow_call:
+    inputs:
+      governance_ref:
+        description: Ref or commit SHA of governance-org providing the gate linter.
+        type: string
+        default: main
+      base_ref:
+        description: Git base commit or ref to diff against (defaults to PR base SHA).
+        type: string
+        default: ""
+      head_ref:
+        description: Git head commit or ref to diff (defaults to HEAD).
+        type: string
+        default: HEAD
+      checklist_dir:
+        description: Directory where completed threat-model checklists live.
+        type: string
+        default: docs/threat-models
+      security_owner:
+        description: Required Security CODEOWNER handle in the checklist review marker.
+        type: string
+        default: "@Platform-all-the-things/security"
+      require_pr_approval:
+        description: When true on pull_request events, also verify at least one APPROVED PR review via GitHub API.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  threat-model-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out caller repository with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out governance-org linter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          ref: ${{ inputs.governance_ref }}
+          path: .governance
+          persist-credentials: false
+
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch PR reviews when enabled
+        if: ${{ inputs.require_pr_approval && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/pulls/$PR_NUMBER/reviews" > "$RUNNER_TEMP/pr-reviews.json"
+
+      - name: Run threat-model PR gate
+        env:
+          INPUT_BASE_REF: ${{ inputs.base_ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ inputs.head_ref }}
+          CHECKLIST_DIR: ${{ inputs.checklist_dir }}
+          SECURITY_OWNER: ${{ inputs.security_owner }}
+          REQUIRE_PR_APPROVAL: ${{ inputs.require_pr_approval }}
+        run: |
+          set -euo pipefail
+          base_ref="$INPUT_BASE_REF"
+          if [ -z "$base_ref" ]; then
+            base_ref="${PR_BASE_SHA:-HEAD~1}"
+          fi
+          args=(
+            check-git
+            --repo .
+            --base "$base_ref"
+            --head "$HEAD_REF"
+            --checklist-dir "$CHECKLIST_DIR"
+            --security-owner "$SECURITY_OWNER"
+          )
+          if [ "$REQUIRE_PR_APPROVAL" = "true" ] && [ -f "$RUNNER_TEMP/pr-reviews.json" ]; then
+            args+=(--pr-reviews-json "$RUNNER_TEMP/pr-reviews.json")
+          fi
+          python3 .governance/lint/threat_model_gate.py "${args[@]}"
