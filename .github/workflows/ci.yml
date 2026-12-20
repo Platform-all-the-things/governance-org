@@ -37,6 +37,8 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Unit tests
         run: python3 -m unittest discover -s tests
+      - name: The CODEOWNERS template satisfies the policy
+        run: python3 lint/codeowners_lint.py --codeowners templates/CODEOWNERS.template
 
   profile-gates:
     runs-on: ubuntu-latest

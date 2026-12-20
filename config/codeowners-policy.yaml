@@ -1,0 +1,16 @@
+# Policy for CODEOWNERS files in org repos (checked by lint/codeowners_lint.py).
+# "Split" means security-sensitive paths have a security-capable owner team and the file names at least
+# two distinct teams, so no single team can change workflows, policy and tests alone.
+allowedOwners:
+  - "@Platform-all-the-things/platform-foundation"
+  - "@Platform-all-the-things/quality-assurance"
+minDistinctTeams: 2
+# Every path below must, after last-match-wins resolution, include the listed owner.
+required:
+  - { path: ".github/workflows/x.yml", owner: "@Platform-all-the-things/platform-foundation" }
+  - { path: "policy/rego/x.rego",       owner: "@Platform-all-the-things/platform-foundation" }
+  - { path: "admission/x.yaml",         owner: "@Platform-all-the-things/platform-foundation" }
+  - { path: "iac/x.tf",                 owner: "@Platform-all-the-things/platform-foundation" }
+  - { path: "tests/x.py",               owner: "@Platform-all-the-things/quality-assurance" }
+  - { path: "CODEOWNERS",               owner: "@Platform-all-the-things/platform-foundation" }
+  - { path: ".github/CODEOWNERS",       owner: "@Platform-all-the-things/platform-foundation" }
