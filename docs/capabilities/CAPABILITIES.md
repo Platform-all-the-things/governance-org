@@ -35,7 +35,9 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 10 | 3.2 / S4.3 | cosign signing, SBOM, AI-BOM | T,H | SEC | in progress | Keyless via GitHub OIDC; no paid cloud. |
 | 11 | 8.1 | Signed umbrella chart | H,T | HELM | in progress | |
 | 12 | ADR | Stage + ADR renames (SEC-ADR-n), D-1..D-6 as ADRs | T | WF | in progress | Docs lint test. |
-| 13 | AGENT-PG | Agent layer on shared in-cluster Postgres | A,H | HELM,WF | in progress | KB approved (overrides D11). Owned by another thread. |
+| 13 | AGENT-PG | Agent layer on shared Postgres | A,H | HELM,WF | in progress | Shared Postgres merged (foundation-cluster PR 6; kind install amd64+arm64 green, run https://github.com/Platform-all-the-things/foundation-cluster/actions/runs/50589025205). Managed-Postgres external mode for staging/production with guard that refuses in-cluster Postgres in production (negative guard checks in CI). Agent layer pins merged (PR 8). Open: foundation-cluster PR 10 (kind install of kagent 0.10.7 + agent Ready + missing-model refusal). |
+| 13a | AGENT-PG-MANAGED | Managed Postgres per cloud (external mode) | H,T | HELM | built not verified | Render and guard checks green for gke/aks/eks x staging/production (foundation-cluster PR 6). No real Cloud SQL / Azure DB / RDS (no cloud spend): plan-only. |
+| 13b | AGENT-TIERS | kagent pinned per tier: 0.10.7 local/test, 1.1.0 + Substrate production target | A,H | HELM,WF | built not verified | Both pin sets verified in CI (PR 8). kagent 1.0+ needs Agent Substrate (K8s 1.36+, kernel 6.7+): cannot run in kind. Production path stays untested until a cloud exists. |
 | 14 | 1.1 | Golden-path scaffolding, unvendor platform-service | H | HELM | in progress | |
 | 15 | 1.2 | Auto-deployed dev tier + PR previews | T,H | WF | not doable | Needs a cloud cluster (spend). kind-in-CI substitute tracked under 8.1. |
 | 16 | 5.2 | ESO + endpoint registry | H | HELM | in progress | Local-provider SecretStore in kind. |
