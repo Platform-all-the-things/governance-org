@@ -1,0 +1,184 @@
+name: promote-rc
+
+# Reusable workflow (workflow_call only). A release repository calls it on a
+# release candidate tag rc-<version>-<n> that sits on branch rc/<version>.
+# Rules come from config/profiles.yaml in the governance-org checkout.
+# Nothing is published to a registry unless the caller passes publish: true.
+
+on:
+  workflow_call:
+    inputs:
+      governance_ref:
+        description: Commit of governance-org to take the rules and tools from (pin a full commit id).
+        type: string
+        required: true
+      profile:
+        description: Profile name. Must equal the prefix of the repository name.
+        type: string
+        default: release
+      image_name:
+        description: Image name for the provenance subject, for example ghcr.io/org/app.
+        type: string
+        required: true
+      image_digest:
+        description: Digest of the built image, sha256:<64 hex>.
+        type: string
+        required: true
+      evidence_path:
+        description: Evidence manifest produced by the build, relative to the caller repository.
+        type: string
+        default: evidence/manifest.json
+      test_command:
+        type: string
+        default: ''
+      contract_check_command:
+        type: string
+        default: ''
+      evals_command:
+        type: string
+        default: ''
+      attest:
+        description: Create a build provenance attestation (written to a public transparency log on a public repository).
+        type: boolean
+        default: true
+      publish:
+        description: Push the attestation to the registry. Off by default; no image is published by this workflow either way.
+        type: boolean
+        default: false
+    outputs:
+      evidence_artifact:
+        description: Name of the artifact that holds the evidence manifest.
+        value: ${{ jobs.promote-rc.outputs.evidence_artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  promote-rc:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      packages: write
+    outputs:
+      evidence_artifact: ${{ steps.names.outputs.artifact }}
+    steps:
+      - name: Check out the release candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out governance rules and tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          ref: ${{ inputs.governance_ref }}
+          path: .governance
+          persist-credentials: false
+
+      - name: Install tool dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Validate rules, profile and tag
+        id: names
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+          PROFILE_INPUT: ${{ inputs.profile }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 .governance/tools/profile_gates.py validate .governance/config/profiles.yaml
+          profile=$(python3 .governance/tools/profile_gates.py resolve "$REPO_NAME" --config .governance/config/profiles.yaml | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
+          [ "$profile" = "$PROFILE_INPUT" ] || { echo "repository $REPO_NAME resolves to profile $profile, not $PROFILE_INPUT"; exit 1; }
+          [ "$REF_TYPE" = tag ] || { echo "promote-rc must run on a tag, got $REF_TYPE"; exit 1; }
+          python3 - <<'PY' > "$RUNNER_TEMP/rc.env"
+          import json, os, re, subprocess, sys
+          sys.path.insert(0, ".governance/tools")
+          import profile_gates
+          cfg = profile_gates.load(".governance/config/profiles.yaml")
+          rc = cfg["profiles"][os.environ["PROFILE_INPUT"]]["promotion"]["rc"]
+          m = re.match(rc["tag_pattern"], os.environ["REF_NAME"])
+          if not m:
+              sys.exit("tag %s does not match %s" % (os.environ["REF_NAME"], rc["tag_pattern"]))
+          branch = rc["branch_template"].format(version=m.group("version"))
+          subprocess.run(["git", "fetch", "--quiet", "origin", "refs/heads/%s:refs/remotes/origin/%s" % (branch, branch)], check=True)
+          head = subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", "origin/" + branch])
+          if head.returncode != 0:
+              sys.exit("tagged commit is not on branch %s" % branch)
+          print("VERSION=" + m.group("version"))
+          PY
+          cat "$RUNNER_TEMP/rc.env" >> "$GITHUB_ENV"
+          echo "artifact=evidence-$REF_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: baseline-scan
+        run: |
+          python3 .governance/lint/forbidden_terms.py .
+          python3 .governance/lint/baseline_scan.py .
+          python3 .governance/lint/check_licence.py .
+
+      - name: tests
+        env:
+          CMD: ${{ inputs.test_command }}
+        run: |
+          [ -n "$CMD" ] || { echo "test_command is required for the release profile"; exit 1; }
+          bash -euo pipefail -c "$CMD"
+
+      - name: contract-check
+        env:
+          CMD: ${{ inputs.contract_check_command }}
+        run: |
+          [ -n "$CMD" ] || { echo "contract_check_command is required for the release profile"; exit 1; }
+          bash -euo pipefail -c "$CMD"
+
+      - name: evals
+        env:
+          CMD: ${{ inputs.evals_command }}
+        run: |
+          [ -n "$CMD" ] || { echo "evals_command is required for the release profile"; exit 1; }
+          bash -euo pipefail -c "$CMD"
+
+      - name: Build provenance attestation
+        id: attest
+        if: ${{ inputs.attest }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ inputs.image_name }}
+          subject-digest: ${{ inputs.image_digest }}
+          push-to-registry: ${{ inputs.publish }}
+
+      - name: Stamp provenance into the evidence manifest
+        env:
+          EVIDENCE: ${{ inputs.evidence_path }}
+          DIGEST: ${{ inputs.image_digest }}
+          ATTESTATION_ID: ${{ steps.attest.outputs.attestation-id }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [ -f "$EVIDENCE" ] || { echo "evidence manifest $EVIDENCE not found"; exit 1; }
+          python3 .governance/tools/evidence_check.py stamp "$EVIDENCE" \
+            "repo=$REPO_NAME" "profile=release" "version=$VERSION" "rc_tag=$TAG" "commit=$SHA" \
+            "image_digest=$DIGEST" "schema_version=1" \
+            "provenance.attestation_id=\"$ATTESTATION_ID\"" "provenance.subject_digest=$DIGEST"
+
+      - name: Evidence check (rc stage)
+        env:
+          EVIDENCE: ${{ inputs.evidence_path }}
+          DIGEST: ${{ inputs.image_digest }}
+        run: |
+          python3 .governance/tools/evidence_check.py check "$EVIDENCE" --stage rc --config .governance/config/profiles.yaml --digest "$DIGEST"
+
+      - name: Keep the evidence manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.names.outputs.artifact }}
+          path: ${{ inputs.evidence_path }}
+          if-no-files-found: error
+          retention-days: 90

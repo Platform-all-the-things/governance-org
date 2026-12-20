@@ -30,16 +30,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Unit tests
         run: python3 -m unittest discover -s tests
 
-  actionlint:
+  profile-gates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: actionlint
-        uses: docker://rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
-        with:
-          args: -color
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Validate profiles.yaml
+        run: python3 tools/profile_gates.py validate config/profiles.yaml
+      - name: Evidence manifest schema is valid JSON
+        run: python3 -m json.tool schemas/evidence-manifest.schema.json > /dev/null
+      - name: Lint workflows
+        run: |
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet actionlint-py==1.7.12.25
+          "$RUNNER_TEMP/venv/bin/actionlint"

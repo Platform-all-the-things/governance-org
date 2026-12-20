@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence-manifest.schema.json",
+  "title": "Release candidate evidence manifest",
+  "description": "One record per release candidate. Which fields are required at each stage comes from config/profiles.yaml; tools/evidence_check.py enforces it.",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": 1},
+    "repo": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "profile": {"enum": ["release"]},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "rc_tag": {"type": "string", "pattern": "^rc-[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+$"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "image_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "sbom": {"$ref": "#/$defs/file_ref"},
+    "ai_bom": {"$ref": "#/$defs/file_ref"},
+    "provenance": {
+      "type": "object",
+      "required": ["attestation_id", "subject_digest"],
+      "properties": {
+        "attestation_id": {"type": "string", "minLength": 1},
+        "subject_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "ai_provenance": {
+      "type": "object",
+      "required": ["declared", "model", "scope", "review"],
+      "properties": {
+        "declared": {"const": true},
+        "model": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1},
+        "review": {"type": "string", "minLength": 1}
+      }
+    },
+    "eval_results": {
+      "type": "object",
+      "required": ["suite", "pass_rate", "threshold", "passed"],
+      "properties": {
+        "suite": {"type": "string", "minLength": 1},
+        "pass_rate": {"type": "number", "minimum": 0, "maximum": 1},
+        "threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "passed": {"const": true}
+      }
+    },
+    "signoffs": {
+      "type": "object",
+      "properties": {
+        "test": {"$ref": "#/$defs/signoff"},
+        "qa": {"$ref": "#/$defs/signoff"},
+        "compliance": {"$ref": "#/$defs/signoff"}
+      }
+    },
+    "staging": {
+      "type": "object",
+      "required": ["passed", "digest", "run_id"],
+      "properties": {
+        "passed": {"const": true},
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "run_id": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$defs": {
+    "file_ref": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "signoff": {
+      "type": "object",
+      "required": ["by", "at"],
+      "properties": {
+        "by": {"type": "string", "minLength": 1},
+        "at": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

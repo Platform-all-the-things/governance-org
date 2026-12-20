@@ -1,0 +1,70 @@
+# Profile definitions. The repository name prefix selects the profile
+# (see lint/check_repo_name.py). Validated by tools/profile_gates.py.
+# This file is the single source for the promotion workflows in
+# .github/workflows/promote-*.yml. Changing it is a governance change.
+schema_version: 1
+
+signoff_modes: [at-release, at-every-merge]
+
+profiles:
+  release:
+    description: Ships to a customer or runs against customer systems.
+    merge:
+      approvals: 2
+      code_owners: true
+      dismiss_stale_approvals: true
+    required_checks: [baseline-scan, tests, contract-check, evals]
+    release_mode: rc-promotion
+    # at-release: test and QA sign off on the release candidate at staging.
+    # at-every-merge: test and QA sign off on every merge; staging no longer
+    # asks for them (the evidence is recorded at the release candidate stage).
+    signoff_mode: at-release
+    promotion:
+      rc:
+        tag_pattern: '^rc-(?P<version>[0-9]+\.[0-9]+\.[0-9]+)-(?P<n>[0-9]+)$'
+        branch_template: 'rc/{version}'
+        checks: [baseline-scan, tests, contract-check, evals]
+        attestation: provenance
+        evidence_required: [schema_version, repo, profile, version, rc_tag, commit, image_digest, sbom, ai_bom, provenance, ai_provenance, eval_results]
+      staging:
+        environment: staging
+        reviewer_team: quality-assurance
+        signoffs: [test, qa]
+        deployment_branch_policy: 'rc/*'
+        evidence_required: [schema_version, repo, profile, version, rc_tag, commit, image_digest, sbom, ai_bom, provenance, ai_provenance, eval_results]
+      production:
+        environment: production
+        reviewer_team: compliance
+        signoffs: [compliance]
+        deployment_branch_policy: 'rc/*'
+        requires_same_digest_passed_staging: true
+        evidence_required: [schema_version, repo, profile, version, rc_tag, commit, image_digest, sbom, ai_bom, provenance, ai_provenance, eval_results, staging]
+
+  foundation:
+    description: Infrastructure that everything else depends on.
+    merge: {approvals: 2, code_owners: true, dismiss_stale_approvals: true}
+    required_checks: [baseline-scan, tests, iac-validate]
+    release_mode: tag
+    promotion: {}
+
+  tooling:
+    description: Internal tools and validated experiments. Nothing ships to a customer.
+    merge: {approvals: 1, code_owners: true, dismiss_stale_approvals: false}
+    required_checks: [baseline-scan, tests]
+    release_mode: none
+    promotion: {}
+
+  governance:
+    description: The rules themselves.
+    merge: {approvals: 2, code_owners: true, dismiss_stale_approvals: true}
+    # A preset-only repository request may use 1 approval behind a guard.
+    required_checks: [baseline-scan, plan-review]
+    release_mode: none
+    promotion: {}
+
+  sandbox:
+    description: Throwaway prototypes. Nothing here is production.
+    merge: {approvals: 0, code_owners: false, dismiss_stale_approvals: false}
+    required_checks: [baseline-scan]
+    release_mode: none
+    promotion: {}
