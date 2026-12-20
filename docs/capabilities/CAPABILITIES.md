@@ -25,7 +25,8 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 |---|---|---|---|---|---|---|
 | 1 | 3.3 | Unified promotion + tiered sign-off gates (gate logic) | T,D | WF,SEC | completed | https://github.com/Platform-all-the-things/governance-org/actions/runs/50587950241 (job promotion-e2e): rc to staging to production walk and 10 refusals (wrong digest, digest that skipped staging, forged provenance, failed evals, missing SBOM, non-rc tag, blank approver, missing compliance sign-off, non-release profile, bad repo name). |
 | 1b | 3.3b | Promotion: GitHub environment reviewers and live deploy | T | WF,SEC | built not verified | Environment required-reviewers are repo settings per release repo; live deploy needs a cluster. Needs a real release repo run. |
-| 2 | 3.1 | Multi-arch image publish, digest pinning | T,H | WF,SEC | in progress | GHCR publish needs a decision card before first push. Build + local digest output first. |
+| 2 | 3.1 | Reproducible per-architecture image digest, digest-pinned Dockerfiles | T,H | WF,SEC | completed | release-hold-desk-backend PR 8: built twice per architecture, digests identical (x86_64 sha256:7d57a17d..., aarch64 sha256:e59fb3f9...); FROM without digest or with latest refused (4 tests). |
+| 2b | 3.1b | Multi-arch manifest publish to GHCR | T,H | WF | not doable | Needs KB's approval card for GHCR publish. Until then nothing is pushed and the manifest-list digest cannot be asserted. |
 | 3 | 4.5 / S3.1 | 3-tier kill switch (single instance) | A,D | WF,SEC | completed | Backend PR 5, green run https://github.com/Platform-all-the-things/release-hold-desk-backend/actions/runs/50588257784. Negatives: no identity 401, wrong group 403, release refused at tier 1, recommend refused at tier 2, all refused at tier 3, invalid initial tier fails closed, effect under 1s over HTTP, audited and counted. |
 | 3b | 4.5b | Kill switch shared across replicas and timing in kind | A | HELM,WF | in progress | State is per pod memory. Moves to shared Postgres when the backend uses it. |
 | 4 | S1.3 + S2.1 + S2.2 | Data classification, MCP field filtering, User∩Agent intersection (tool server) | A,D | SEC | completed | MCP PR 4 and backend PR 6, green runs (https://github.com/Platform-all-the-things/release-hold-desk-mcp/pull/4). Negatives: role x agent matrix, unknown role/agent/missing headers return nothing, unlabelled field dropped and reported, every ERP seed field labelled. |
@@ -47,22 +48,23 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 14 | 1.1 | Golden-path scaffolding, unvendor platform-service | H | HELM | in progress | |
 | 15 | 1.2 | Auto-deployed dev tier + PR previews | T,H | WF | not doable | Needs a cloud cluster (spend). kind-in-CI substitute tracked under 8.1. |
 | 16 | 5.2 | ESO + endpoint registry | H | HELM | in progress | Local-provider SecretStore in kind. |
-| 17 | 6.3 | Control tower dashboards | O | WF | in progress | 10 dashboards exist; add provisioning test (Antigravity). |
+| 17 | 6.3 | Control tower dashboards (provisioning test) | O | WF | completed | foundation-observability PR 5 (Antigravity), green run https://github.com/Platform-all-the-things/foundation-observability/actions/runs/50589097879. Reviewed by Claude: good and bad dashboards provisioned in real Grafana containers, bad one refused. |
 | 18 | 6.4 | FinOps callbacks, spend caps | O | WF | in progress | |
 | 19 | 2.1 | Contract diff (oasdiff, MCP schema) | T | WF | in progress | |
-| 20 | 2.2 | Seed reset API | D | WF | in progress | Antigravity. |
-| 21 | 2.3 | Playwright / k6 jobs | D | WF | in progress | Antigravity. |
+| 20 | 2.2 | Seed reset API, versioned seed packs | D | WF | completed | release-erp-mock PR 4 (Antigravity), green run https://github.com/Platform-all-the-things/release-erp-mock/actions/runs/50588739515. Reset restores mutated holds, switches packs v1 to v2 to v1, unknown pack refused, admin API off unless ENABLE_ADMIN. |
+| 21 | 2.3 | Playwright / k6 jobs | D | WF | completed | release-hold-desk-frontend PR 4 Playwright + axe a11y (https://github.com/Platform-all-the-things/release-hold-desk-frontend/actions/runs/50589471930) and PR 3 k6 incl. a threshold-breach script that must fail (https://github.com/Platform-all-the-things/release-hold-desk-frontend/actions/runs/50589132532). Antigravity, reviewed by Claude. |
 | 22 | S3.2 / A4 | Prompt-injection defense, tool vetting | A | SEC | in progress | |
 | 23 | S3.3 / A3 | Threat-model PR gate | A,T | WF | in progress | |
 | 24 | 3.4 / S4.4 | CVE scan in CI | T | SEC | in progress | Trivy in CI; SLA tracking later. |
 | 25 | 4.2 / S1.2 | SPIFFE identity + RFC 8693 exchange | A | SEC | in progress | |
 | 26 | 4.4 / S5.1 | Live inventory + drift | A,O | WF | in progress | |
-| 27 | 1.4 | Backstage portal | D | WF | in progress | Antigravity. |
+| 27 | 1.4 | Backstage-style portal: catalog + scaffolder in kind | D | WF | completed | foundation-cluster PR 9 (Antigravity), green run https://github.com/Platform-all-the-things/foundation-cluster/actions/runs/50590405799. Chart installs on kind, catalog entities served, scaffolder dry-run refuses bad repo names, profile mismatch and :latest. Note: a small stand-in server, not the upstream Backstage image (see 27b). |
+| 27b | 1.4b | Upstream Backstage image instead of the stand-in | D | HELM | in progress | Needs a pinned multi-arch Backstage image and its database; stand-in covers the contract meanwhile. |
 | 28 | A1 | Version-skew BOM check | H | WF | in progress | |
 | 29 | 7.3 | Alertmanager routing + runbooks | O | WF | in progress | |
 | 30 | 8.3 / S6.2 | Auditor evidence pack | T | WF | in progress | |
 | 31 | 2.5 / S5.3 | Isolated red-team suite | A | SEC | in progress | |
-| 32 | 8.4 | Branding / break-glass SOP | D | WF | in progress | |
+| 32 | 8.4 | Branding (runtime /config.json theming) and break-glass SOP | D | WF | completed | release-hold-desk-frontend PR 2 (Antigravity), green run https://github.com/Platform-all-the-things/release-hold-desk-frontend/actions/runs/50588943731: runtime theme switch, bad theme refused, production mock/actor flags refused. SOP in docs/branding-and-break-glass.md. |
 | 33 | 7.2 | HPA/KEDA, failover drills | H | HELM | in progress | |
 | 34 | 5.4 / S2.3 | PII redaction | A | SEC | in progress | |
 | 35 | A2 | Async workflow layer | A | WF | in progress | |
