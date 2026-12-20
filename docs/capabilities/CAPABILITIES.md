@@ -23,7 +23,7 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 
 | Rank | ID | Capability | Goals | Tests | Status | Evidence / notes |
 |---|---|---|---|---|---|---|
-| 1 | 3.3 | Unified promotion + tiered sign-off gates | T,D | WF,SEC | in progress | PR adds `tests/e2e/promotion_e2e.sh` (rc -> staging -> production walk plus 10 refusal cases) and a `promotion-e2e` CI job. Gap: GitHub environment reviewers are repo settings, not covered; live deploy still stubbed. |
+| 1 | 3.3 | Unified promotion + tiered sign-off gates | T,D | WF,SEC | built not verified | Green run https://github.com/Platform-all-the-things/governance-org/actions/runs/50587950241 (promotion-e2e). Adds `tests/e2e/promotion_e2e.sh` (rc -> staging -> production walk plus 10 refusal cases) and a `promotion-e2e` CI job. Gap: GitHub environment reviewers are repo settings, not covered; live deploy still stubbed. |
 | 2 | 3.1 | Multi-arch image publish, digest pinning | T,H | WF,SEC | in progress | GHCR publish needs a decision card before first push. Build + local digest output first. |
 | 3 | 4.5 / S3.1 | 3-tier kill switch | A,D | WF,SEC | in progress | Tier 1 write-grant revoke first. |
 | 4 | S1.3 + S2.1 + S2.2 | Data classification, MCP field filtering, User∩Agent intersection | A,D | SEC | in progress | `data-classification.yaml`, fail-closed, policy matrix tests. |
