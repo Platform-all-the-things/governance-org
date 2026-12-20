@@ -1,0 +1,36 @@
+name: codeowners-split-lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  codeowners-split-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.5
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Validate CODEOWNERS split proposal against profiles.yaml
+        run: |
+          python3 lint/check_codeowners_split.py check-proposal \
+            docs/proposals/codeowners-split.yaml \
+            --profiles config/profiles.yaml \
+            --doc docs/proposals/codeowners-split.md
+
+      - name: Run CODEOWNERS split unit tests
+        run: python3 -m unittest discover -s tests -p "test_codeowners_split.py" -v
+
+      - name: Run CODEOWNERS split E2E tests (happy path and refusals)
+        run: bash tests/e2e/codeowners_split_e2e.sh
