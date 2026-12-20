@@ -1,0 +1,23 @@
+name: evidence-pack
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  auditor-evidence-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate pack manifest schema is valid JSON
+        run: python3 -m json.tool schemas/evidence-pack-manifest.schema.json > /dev/null
+      - name: Unit and negative integrity tests
+        run: python3 -m unittest tests/test_evidence_pack.py -v
+      - name: CLI end-to-end build, verify, and refusal tests
+        run: bash tests/e2e/evidence_pack_e2e.sh
