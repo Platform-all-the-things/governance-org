@@ -37,7 +37,7 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 6b | 2.4b | Eval gate against a live model through LiteLLM | A | WF | built not verified | Needs a model key in CI and approved token spend. The gate script takes any backend URL, so it runs unchanged once that exists. **Gate:** model key in CI and approved token spend; the gate script is built and takes any backend URL. |
 | 7 | 6.1 | OTel spans + holddesk_* metrics | O,D | WF | in progress | |
 | 8 | 6.2 | Correlation-id audit trail | O,A,D | WF,SEC | in progress | |
-| 9 | 4.3 / S4.1 | Default-deny NetworkPolicy + admission policy | A,H | HELM,SEC | in progress | |
+| 9 | 4.3 / S4.1 | Default-deny NetworkPolicy + admission policy | A,H | HELM,SEC | in progress | Network half done: network-baseline chart, kind test (client refused under default deny, DNS works, allow rule opens one flow, other pod refused) https://github.com/Platform-all-the-things/foundation-cluster/pull/14/checks (job network-baseline). Admission half open: Gatekeeper with the Rego policy on kind (see 10c). |
 | 10 | 3.2 / S4.3 | cosign signing, SBOM, AI-BOM | T,H | SEC | in progress | Keyless via GitHub OIDC; no paid cloud. |
 | 10a | 3.2a | AI-BOM (CycloneDX ML-BOM): models, skill packs and prompts with checksums, MCP tools, eval datasets, per release | T,H | SEC | in progress | Generated from the release set, skill manifests (promptSha256), tool-grant lists and LiteLLM route. CI fails if a skill, tool or model is missing from the AI-BOM. |
 | 10b | 3.2b | Rego policy: allowed image registries and digest-pinned images only | A,H | SEC | completed | https://github.com/Platform-all-the-things/foundation-cluster/actions/runs/50595266441 (job `image-policy`) (conftest 0.62.0, local and staging renders of own charts and the agent layer). 11 Rego unit tests; negatives: foreign registry, `:latest`, tag-only (digest policy), missing allowlist fails closed. Admission-time enforcement on kind is rows 9 and 10c. |
@@ -54,20 +54,20 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 16 | 5.2 | ESO + endpoint registry | H | HELM | in progress | Local-provider SecretStore in kind. |
 | 17 | 6.3 | Control tower dashboards (provisioning test) | O | WF | completed | foundation-observability PR 5 (Antigravity), green run https://github.com/Platform-all-the-things/foundation-observability/actions/runs/50589097879. Reviewed by Claude: good and bad dashboards provisioned in real Grafana containers, bad one refused. |
 | 18 | 6.4 | FinOps callbacks, spend caps | O | WF | in progress | |
-| 19 | 2.1 | Contract diff (oasdiff, MCP schema) | T | WF | in progress | |
+| 19 | 2.1 | Contract diff (oasdiff, MCP schema) | T | WF | completed | https://github.com/Platform-all-the-things/release-erp-mock/pull/5/checks (job openapi-contract-diff): oasdiff blocks breaking changes, allows additive ones; negatives in scripts/contract-diff-test.sh. MCP schema diff not covered. |
 | 20 | 2.2 | Seed reset API, versioned seed packs | D | WF | completed | release-erp-mock PR 4 (Antigravity), green run https://github.com/Platform-all-the-things/release-erp-mock/actions/runs/50588739515. Reset restores mutated holds, switches packs v1 to v2 to v1, unknown pack refused, admin API off unless ENABLE_ADMIN. |
 | 21 | 2.3 | Playwright / k6 jobs | D | WF | completed | release-hold-desk-frontend PR 4 Playwright + axe a11y (https://github.com/Platform-all-the-things/release-hold-desk-frontend/actions/runs/50589471930) and PR 3 k6 incl. a threshold-breach script that must fail (https://github.com/Platform-all-the-things/release-hold-desk-frontend/actions/runs/50589132532). Antigravity, reviewed by Claude. |
 | 22 | S3.2 / A4 | Prompt-injection defense, tool vetting | A | SEC | in progress | |
 | 23 | S3.3 / A3 | Threat-model PR gate | A,T | WF | in progress | |
-| 24 | 3.4 / S4.4 | CVE scan in CI | T | SEC | in progress | Trivy in CI; SLA tracking later. |
+| 24 | 3.4 / S4.4 | CVE scan in CI | T | SEC | completed | https://github.com/Platform-all-the-things/release-erp-mock/pull/6/checks, https://github.com/Platform-all-the-things/release-hold-desk-frontend/pull/5/checks, https://github.com/Platform-all-the-things/foundation-ui/pull/3/checks (job trivy-critical-gate): CRITICAL fails the build, HIGH reported; ignore file needs reason and expiry (negatives in scripts/trivy-scan-test.sh). Backend, mcp, deploy repos not yet wired; SLA tracking later. |
 | 25 | 4.2 / S1.2 | SPIFFE identity + RFC 8693 exchange | A | SEC | in progress | |
-| 26 | 4.4 / S5.1 | Live inventory + drift | A,O | WF | in progress | |
+| 26 | 4.4 / S5.1 | Live inventory + drift | A,O | WF | completed | https://github.com/Platform-all-the-things/foundation-observability/pull/7/checks (job inventory-drift-exporter): drift exporter chart with negative tests. |
 | 27 | 1.4 | Backstage-style portal: catalog + scaffolder in kind | D | WF | completed | foundation-cluster PR 9 (Antigravity), green run https://github.com/Platform-all-the-things/foundation-cluster/actions/runs/50590405799. Chart installs on kind, catalog entities served, scaffolder dry-run refuses bad repo names, profile mismatch and :latest. Note: a small stand-in server, not the upstream Backstage image (see 27b). |
 | 27b | 1.4b | Upstream Backstage image instead of the stand-in | D | HELM | in progress | Needs a pinned multi-arch Backstage image and its database; stand-in covers the contract meanwhile. |
-| 28 | A1 | Version-skew BOM check | H | WF | in progress | |
-| 29 | 7.3 | Alertmanager routing + runbooks | O | WF | in progress | |
-| 30 | 8.3 / S6.2 | Auditor evidence pack | T | WF | in progress | |
-| 31 | 2.5 / S5.3 | Isolated red-team suite | A | SEC | in progress | |
+| 28 | A1 | Version-skew BOM check | H | WF | completed | https://github.com/Platform-all-the-things/foundation-cluster/pull/11/checks (job bom-skew-check): pinned platform BOM, skew gate fails on unpinned chart or tier skew (tests/bom). |
+| 29 | 7.3 | Alertmanager routing + runbooks | O | WF | completed | https://github.com/Platform-all-the-things/foundation-observability/pull/6/checks (job alertmanager-and-runbooks): routing chart, every alert links a runbook. Real notification delivery not tested. |
+| 30 | 8.3 / S6.2 | Auditor evidence pack | T | WF | completed | https://github.com/Platform-all-the-things/governance-org/pull/11/checks (job auditor-evidence-pack): export, verify, tamper negatives. Reviewed by c2pigisme. |
+| 31 | 2.5 / S5.3 | Isolated red-team suite | A | SEC | completed | https://github.com/Platform-all-the-things/release-erp-mock/pull/7/checks (job isolated-redteam-suite): isolated compose suite against ERP API and mock MCP surface. Does not yet attack the real MCP server or agent. |
 | 32 | 8.4 | Branding (runtime /config.json theming) and break-glass SOP | D | WF | completed | release-hold-desk-frontend PR 2 (Antigravity), green run https://github.com/Platform-all-the-things/release-hold-desk-frontend/actions/runs/50588943731: runtime theme switch, bad theme refused, production mock/actor flags refused. SOP in docs/branding-and-break-glass.md. |
 | 33 | 7.2 | HPA/KEDA, failover drills | H | HELM | in progress | |
 | 34 | 5.4 / S2.3 | PII redaction | A | SEC | in progress | |
@@ -75,7 +75,7 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 36 | A5, A6 / S1.4 | Key lifecycle, JML | A | SEC | in progress | |
 | 37 | 4.1 / S1.1 | SSO + split CODEOWNERS | A | SEC | in progress | Edge IdP undecided. CODEOWNERS split is doable; track separately. **Gate:** edge IdP decision; CODEOWNERS split can proceed now. |
 | 38 | 7.1 / S4.2 | Gateway TLS, WAF, private egress | H | HELM | in progress | WAF + private link need a cloud. Gateway API + cert-manager in kind is doable. **Gate:** cloud for WAF and private link; Gateway API + cert-manager in kind first. |
-| 39 | 5.1 | IaC managed Postgres / storage | H | WF | in progress | Needs paid cloud. Plan-only validation possible. **Gate:** paid cloud; plan-only validation first. |
+| 39 | 5.1 | IaC managed Postgres / storage | H | WF | built not verified | https://github.com/Platform-all-the-things/foundation-cluster/pull/13/checks (job opentofu-plan-only): OpenTofu managed-Postgres and storage modules with policy tests, no credentials, no apply. **Gate:** paid cloud for a real plan/apply (no-cloud rule). |
 | 40 | 5.3 | Real ERP adapter | D | WF | in progress | Needs a client ERP sandbox. Adapter contract against erp-mock is doable. **Gate:** client ERP sandbox; adapter contract against erp-mock first. |
 | 41 | 7.4 | PITR / Velero / restore drill | H | WF | in progress | Needs cloud storage and managed DB. **Gate:** cloud storage and managed DB. |
 | 42 | 8.2 / S6.1 | WORM + SIEM export | T | SEC | in progress | Needs client-owned WORM storage. **Gate:** client-owned WORM storage. |
