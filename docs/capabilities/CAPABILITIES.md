@@ -1,0 +1,74 @@
+# Capability Tracker
+
+Single source of truth for platform capability status. Source: Antigravity
+34-capability blueprint (D1-D8), addendum A1-A6, and Security Master Plan (S1-S6).
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| `not doable` | Blocked by something outside the repos (client cloud, paid cloud, undecided IdP). Reason stated. |
+| `in progress` | Being built; no passing test yet. |
+| `built not verified` | Code or config merged; capability tests not yet written or not yet passing. |
+| `completed` | Capability tests ran and passed, with a link to the run as evidence. |
+
+A capability moves to `completed` only with a CI run link in the Evidence column.
+Test kinds: **WF** workflow, **HELM** helm install + `helm test` in kind CI,
+**SEC** security (tool-grant denial, no unapproved release, policy, image/SBOM).
+
+## Ranking
+
+Score = demo value for Hold Desk (D) + the four goals: tiered path to production (T),
+agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds first.
+
+| Rank | ID | Capability | Goals | Tests | Status | Evidence / notes |
+|---|---|---|---|---|---|---|
+| 1 | 3.3 | Unified promotion + tiered sign-off gates | T,D | WF,SEC | in progress | PR adds `tests/e2e/promotion_e2e.sh` (rc -> staging -> production walk plus 10 refusal cases) and a `promotion-e2e` CI job. Gap: GitHub environment reviewers are repo settings, not covered; live deploy still stubbed. |
+| 2 | 3.1 | Multi-arch image publish, digest pinning | T,H | WF,SEC | in progress | GHCR publish needs a decision card before first push. Build + local digest output first. |
+| 3 | 4.5 / S3.1 | 3-tier kill switch | A,D | WF,SEC | in progress | Tier 1 write-grant revoke first. |
+| 4 | S1.3 + S2.1 + S2.2 | Data classification, MCP field filtering, User∩Agent intersection | A,D | SEC | in progress | `data-classification.yaml`, fail-closed, policy matrix tests. |
+| 5 | 1.3 | Backend reads tools from `skill.yaml`; skill sync with checksum | A,D | WF | in progress | Replaces hardcoded calls in `llm.mjs`. |
+| 6 | 2.4 | PR golden-set eval gate | A,D | WF | in progress | Runs `examples.yaml` against litellm + erp-mock. |
+| 7 | 6.1 | OTel spans + holddesk_* metrics | O,D | WF | in progress | |
+| 8 | 6.2 | Correlation-id audit trail | O,A,D | WF,SEC | in progress | |
+| 9 | 4.3 / S4.1 | Default-deny NetworkPolicy + admission policy | A,H | HELM,SEC | in progress | |
+| 10 | 3.2 / S4.3 | cosign signing, SBOM, AI-BOM | T,H | SEC | in progress | Keyless via GitHub OIDC; no paid cloud. |
+| 11 | 8.1 | Signed umbrella chart | H,T | HELM | in progress | |
+| 12 | ADR | Stage + ADR renames (SEC-ADR-n), D-1..D-6 as ADRs | T | WF | in progress | Docs lint test. |
+| 13 | AGENT-PG | Agent layer on shared in-cluster Postgres | A,H | HELM,WF | in progress | KB approved (overrides D11). Owned by another thread. |
+| 14 | 1.1 | Golden-path scaffolding, unvendor platform-service | H | HELM | in progress | |
+| 15 | 1.2 | Auto-deployed dev tier + PR previews | T,H | WF | not doable | Needs a cloud cluster (spend). kind-in-CI substitute tracked under 8.1. |
+| 16 | 5.2 | ESO + endpoint registry | H | HELM | in progress | Local-provider SecretStore in kind. |
+| 17 | 6.3 | Control tower dashboards | O | WF | in progress | 10 dashboards exist; add provisioning test (Antigravity). |
+| 18 | 6.4 | FinOps callbacks, spend caps | O | WF | in progress | |
+| 19 | 2.1 | Contract diff (oasdiff, MCP schema) | T | WF | in progress | |
+| 20 | 2.2 | Seed reset API | D | WF | in progress | Antigravity. |
+| 21 | 2.3 | Playwright / k6 jobs | D | WF | in progress | Antigravity. |
+| 22 | S3.2 / A4 | Prompt-injection defense, tool vetting | A | SEC | in progress | |
+| 23 | S3.3 / A3 | Threat-model PR gate | A,T | WF | in progress | |
+| 24 | 3.4 / S4.4 | CVE scan in CI | T | SEC | in progress | Trivy in CI; SLA tracking later. |
+| 25 | 4.2 / S1.2 | SPIFFE identity + RFC 8693 exchange | A | SEC | in progress | |
+| 26 | 4.4 / S5.1 | Live inventory + drift | A,O | WF | in progress | |
+| 27 | 1.4 | Backstage portal | D | WF | in progress | Antigravity. |
+| 28 | A1 | Version-skew BOM check | H | WF | in progress | |
+| 29 | 7.3 | Alertmanager routing + runbooks | O | WF | in progress | |
+| 30 | 8.3 / S6.2 | Auditor evidence pack | T | WF | in progress | |
+| 31 | 2.5 / S5.3 | Isolated red-team suite | A | SEC | in progress | |
+| 32 | 8.4 | Branding / break-glass SOP | D | WF | in progress | |
+| 33 | 7.2 | HPA/KEDA, failover drills | H | HELM | in progress | |
+| 34 | 5.4 / S2.3 | PII redaction | A | SEC | in progress | |
+| 35 | A2 | Async workflow layer | A | WF | in progress | |
+| 36 | A5, A6 / S1.4 | Key lifecycle, JML | A | SEC | in progress | |
+| 37 | 4.1 / S1.1 | SSO + split CODEOWNERS | A | SEC | not doable | Edge IdP undecided. CODEOWNERS split is doable; track separately. |
+| 38 | 7.1 / S4.2 | Gateway TLS, WAF, private egress | H | HELM | not doable | WAF + private link need a cloud. Gateway API + cert-manager in kind is doable. |
+| 39 | 5.1 | IaC managed Postgres / storage | H | WF | not doable | Needs paid cloud. Plan-only validation possible. |
+| 40 | 5.3 | Real ERP adapter | D | WF | not doable | Needs a client ERP sandbox. Adapter contract against erp-mock is doable. |
+| 41 | 7.4 | PITR / Velero / restore drill | H | WF | not doable | Needs cloud storage and managed DB. |
+| 42 | 8.2 / S6.1 | WORM + SIEM export | T | SEC | not doable | Needs client-owned WORM storage. |
+
+## Rules for moving status
+
+1. Capability tests live in the owning repo and run in CI (HELM tests in kind).
+2. `completed` requires a green CI run URL in Evidence.
+3. Every status change is recorded in the same PR that changes this file.
+4. `not doable` rows re-open when the blocker is lifted; the doable slice is split into its own row.
