@@ -1,0 +1,159 @@
+# Machine-readable CODEOWNERS split proposal (capability row 4.1 doable slice).
+# Enforced by lint/check_codeowners_split.py against config/profiles.yaml.
+# Proposal only: real repository .github/CODEOWNERS files are not modified by this slice.
+schema_version: 1
+org: Platform-all-the-things
+
+discipline_teams:
+  - frontend
+  - backend
+  - ai-engineering
+  - platform-foundation
+  - security
+
+sensitive_reviewers:
+  - security
+  - platform-foundation
+
+# Canonical baseline CODEOWNERS per repository profile in config/profiles.yaml.
+profiles:
+  release:
+    description: Customer-facing services and agent registries; discipline-owned with security/platform sensitive-path gates.
+    codeowners: |
+      * @Platform-all-the-things/backend @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/ai-engineering
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+      /.github/CODEOWNERS @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  foundation:
+    description: Shared cluster, observability, and UI foundations.
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+      /.github/CODEOWNERS @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  tooling:
+    description: Internal tools and validated experiments.
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+      /.github/CODEOWNERS @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  governance:
+    description: Organization rules, profiles, linters, and reusable workflows.
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/CODEOWNERS @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+
+  sandbox:
+    description: Throwaway prototypes; keeps security/platform guardrails on sensitive paths.
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+# Proposed per-repository discipline-team CODEOWNERS split across active org repos.
+repositories:
+  release-hold-desk-frontend:
+    profile: release
+    codeowners: |
+      * @Platform-all-the-things/frontend
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/ai-engineering
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  release-hold-desk-backend:
+    profile: release
+    codeowners: |
+      * @Platform-all-the-things/backend
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/ai-engineering
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  release-hold-desk-mcp:
+    profile: release
+    codeowners: |
+      * @Platform-all-the-things/ai-engineering @Platform-all-the-things/backend
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/ai-engineering
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  release-erp-mock:
+    profile: release
+    codeowners: |
+      * @Platform-all-the-things/backend
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  release-hold-desk-deploy:
+    profile: release
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  release-platform-registry:
+    profile: release
+    codeowners: |
+      * @Platform-all-the-things/ai-engineering
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/ai-engineering
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  foundation-cluster:
+    profile: foundation
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  foundation-observability:
+    profile: foundation
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  foundation-ui:
+    profile: foundation
+    codeowners: |
+      * @Platform-all-the-things/frontend
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+
+  governance-org:
+    profile: governance
+    codeowners: |
+      * @Platform-all-the-things/platform-foundation @Platform-all-the-things/security
+      /policy/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      tools.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      data-classification.yaml @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
+      /.github/workflows/ @Platform-all-the-things/security @Platform-all-the-things/platform-foundation
