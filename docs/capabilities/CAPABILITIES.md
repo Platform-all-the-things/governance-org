@@ -25,7 +25,7 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 |---|---|---|---|---|---|---|
 | 1 | 3.3 | Unified promotion + tiered sign-off gates | T,D | WF,SEC | built not verified | Green run https://github.com/Platform-all-the-things/governance-org/actions/runs/50587950241 (promotion-e2e). Adds `tests/e2e/promotion_e2e.sh` (rc -> staging -> production walk plus 10 refusal cases) and a `promotion-e2e` CI job. Gap: GitHub environment reviewers are repo settings, not covered; live deploy still stubbed. |
 | 2 | 3.1 | Multi-arch image publish, digest pinning | T,H | WF,SEC | in progress | GHCR publish needs a decision card before first push. Build + local digest output first. |
-| 3 | 4.5 / S3.1 | 3-tier kill switch | A,D | WF,SEC | in progress | Tier 1 write-grant revoke first. |
+| 3 | 4.5 / S3.1 | 3-tier kill switch | A,D | WF,SEC | built not verified | Merged: release-hold-desk-backend PR 5, green run https://github.com/Platform-all-the-things/release-hold-desk-backend/actions/runs/50588257784. 8 tests incl. refusals (tier 1/2/3, no identity, wrong group, effect <1s). Gap: per-pod memory state; no kind e2e or multi-replica test yet. |
 | 4 | S1.3 + S2.1 + S2.2 | Data classification, MCP field filtering, User∩Agent intersection | A,D | SEC | in progress | `data-classification.yaml`, fail-closed, policy matrix tests. |
 | 5 | 1.3 | Backend reads tools from `skill.yaml`; skill sync with checksum | A,D | WF | in progress | Replaces hardcoded calls in `llm.mjs`. |
 | 6 | 2.4 | PR golden-set eval gate | A,D | WF | in progress | Runs `examples.yaml` against litellm + erp-mock. |
