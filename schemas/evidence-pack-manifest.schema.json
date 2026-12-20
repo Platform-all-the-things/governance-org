@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence-pack-manifest.schema.json",
+  "title": "Auditor evidence pack manifest",
+  "description": "Top-level manifest.json inside a signed-ready auditor evidence pack archive (capability 8.3 / S6.2).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "pack_id",
+    "created_at",
+    "signing",
+    "required_sections",
+    "files"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "pack_id": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "minLength": 1 },
+    "release": {
+      "type": "object",
+      "properties": {
+        "repo": { "type": "string" },
+        "profile": { "type": "string" },
+        "version": { "type": "string" },
+        "rc_tag": { "type": "string" },
+        "commit": { "type": "string" },
+        "image_digest": { "type": "string" }
+      }
+    },
+    "signing": {
+      "type": "object",
+      "required": ["ready", "digest_algorithm", "canonical_manifest"],
+      "properties": {
+        "ready": { "const": true },
+        "digest_algorithm": { "const": "sha256" },
+        "canonical_manifest": { "const": "manifest.json" },
+        "expected_signature_files": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "required_sections": {
+      "type": "array",
+      "items": { "enum": ["evidence", "sbom", "tests", "approvals"] },
+      "minItems": 4
+    },
+    "files": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["path", "section", "sha256", "size"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "section": { "enum": ["evidence", "sbom", "tests", "approvals"] },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
