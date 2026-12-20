@@ -25,8 +25,8 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 |---|---|---|---|---|---|---|
 | 1 | 3.3 | Unified promotion + tiered sign-off gates | T,D | WF,SEC | built not verified | Green run https://github.com/Platform-all-the-things/governance-org/actions/runs/50587950241 (promotion-e2e). Adds `tests/e2e/promotion_e2e.sh` (rc -> staging -> production walk plus 10 refusal cases) and a `promotion-e2e` CI job. Gap: GitHub environment reviewers are repo settings, not covered; live deploy still stubbed. |
 | 2 | 3.1 | Multi-arch image publish, digest pinning | T,H | WF,SEC | in progress | GHCR publish needs a decision card before first push. Build + local digest output first. |
-| 3 | 4.5 / S3.1 | 3-tier kill switch | A,D | WF,SEC | in progress | Tier 1 write-grant revoke first. |
-| 4 | S1.3 + S2.1 + S2.2 | Data classification, MCP field filtering, User∩Agent intersection | A,D | SEC | in progress | `data-classification.yaml`, fail-closed, policy matrix tests. |
+| 3 | 4.5 / S3.1 | 3-tier kill switch | A,D | WF,SEC | built not verified | Merged: release-hold-desk-backend PR 5, green run https://github.com/Platform-all-the-things/release-hold-desk-backend/actions/runs/50588257784. 8 tests incl. refusals (tier 1/2/3, no identity, wrong group, effect <1s). Gap: per-pod memory state; no kind e2e or multi-replica test yet. |
+| 4 | S1.3 + S2.1 + S2.2 | Data classification, MCP field filtering, User∩Agent intersection | A,D | SEC | built not verified | Merged: release-hold-desk-mcp PR 4 and release-hold-desk-backend PR 6, CI green (https://github.com/Platform-all-the-things/release-hold-desk-mcp/pull/4). `data-classification.json` (JSON, zero-dependency), role x agent matrix, fail-closed on unknown role/agent/unlabelled field, all ERP seed fields labelled. Gap: no running backend-to-MCP test in kind; local profile needs `DEFAULT_USER_ROLE`. |
 | 5 | 1.3 | Backend reads tools from `skill.yaml`; skill sync with checksum | A,D | WF | in progress | Replaces hardcoded calls in `llm.mjs`. |
 | 6 | 2.4 | PR golden-set eval gate | A,D | WF | in progress | Runs `examples.yaml` against litellm + erp-mock. |
 | 7 | 6.1 | OTel spans + holddesk_* metrics | O,D | WF | in progress | |
@@ -35,7 +35,9 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 10 | 3.2 / S4.3 | cosign signing, SBOM, AI-BOM | T,H | SEC | in progress | Keyless via GitHub OIDC; no paid cloud. |
 | 11 | 8.1 | Signed umbrella chart | H,T | HELM | in progress | |
 | 12 | ADR | Stage + ADR renames (SEC-ADR-n), D-1..D-6 as ADRs | T | WF | in progress | Docs lint test. |
-| 13 | AGENT-PG | Agent layer on shared in-cluster Postgres | A,H | HELM,WF | in progress | KB approved (overrides D11). Owned by another thread. |
+| 13 | AGENT-PG | Agent layer on shared Postgres | A,H | HELM,WF | built not verified | HELM level green: kind install of shared Postgres + kagent 0.10.7 + agentgateway + agentregistry, helm test passes, declarative agent Ready, agent with missing model not Ready (https://github.com/Platform-all-the-things/foundation-cluster/actions/runs/50590087954, job agent-layer-kind). Shared Postgres kind install amd64+arm64 green (run 50589025205). Missing: WF level (Hold Desk recommend flow through kagent via agent-bridge) and a SEC tool-grant denial on kind. |
+| 13a | AGENT-PG-MANAGED | Managed Postgres per cloud (external mode) | H,T | HELM | built not verified | Render and guard checks green for gke/aks/eks x staging/production (foundation-cluster PR 6). No real Cloud SQL / Azure DB / RDS (no cloud spend): plan-only. |
+| 13b | AGENT-TIERS | kagent pinned per tier: 0.10.7 local/test, 1.1.0 + Substrate production target | A,H | HELM,WF | built not verified | Both pin sets verified in CI (PR 8). kagent 1.0+ needs Agent Substrate (K8s 1.36+, kernel 6.7+): cannot run in kind. Production path stays untested until a cloud exists. |
 | 14 | 1.1 | Golden-path scaffolding, unvendor platform-service | H | HELM | in progress | |
 | 15 | 1.2 | Auto-deployed dev tier + PR previews | T,H | WF | not doable | Needs a cloud cluster (spend). kind-in-CI substitute tracked under 8.1. |
 | 16 | 5.2 | ESO + endpoint registry | H | HELM | in progress | Local-provider SecretStore in kind. |
