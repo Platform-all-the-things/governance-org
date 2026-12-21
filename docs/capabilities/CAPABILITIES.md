@@ -123,7 +123,7 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 69 | SA-3c | Triage the 24 semgrep findings in 5 repos and turn semgrep on there | T | SEC | in progress | TD-9. |
 | 70 | SA-4 | Hold Desk network policy applied plus data-region rule | A,H | SEC | in progress | Open. |
 | 71 | SA-5 | Export of all audit records with a retention setting | A,H | SEC | in progress | Open. |
-| 72 | SA-6 | Draft compliance control mapping | H | SEC | in progress | Open. |
+| 72 | SA-6 | Draft compliance control mapping | H | SEC | completed | docs/compliance/CONTROL-MAPPING.md (draft for a compliance owner; maps 12 themes to capabilities and evidence, each with a named gap; not an attestation). CI evidence: the PR that adds it. |
 | 73 | SA-7 | Signed agent commits so signed commits can be required later | T | SEC | in progress | Open. |
 
 ## Rules for moving status
