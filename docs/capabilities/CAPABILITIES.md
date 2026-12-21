@@ -119,7 +119,12 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 65 | SA-2 | Durable hash-chained audit trail (file store on a volume, verified at startup) | A,H | SEC | completed | release-hold-desk-backend PR 24: hash-chained file store, restart continuity and tamper detection tested. Shared store is SA-2b. |
 | 66 | SA-2b | Shared Postgres audit store for several replicas (production) | A,H | SEC | completed | release-hold-desk-backend PR 25 (merged; CI job audit-postgres green against a digest-pinned postgres:17 service container): `pg` 8.23.1, one chain per pod, fail closed (approval refused, hold stays held, when the record cannot be written), tamper in one writer breaks only its chain, duplicate sequence refused. Production chart uses audit.database. |
 | 67 | SA-3 | Gitleaks and Semgrep in CI (reusable workflow) | T | SEC | completed | https://github.com/Platform-all-the-things/governance-org/pull/44 (merged): reusable security-scan.yml, gitleaks over full history with a planted-token control, semgrep default rules; green on governance-org. Fixed the shell-injection finding semgrep raised in helm-chart-publish.yml. |
-| 68 | SA-3b | Call security-scan.yml from every org repo | T | SEC | in progress | Open. One small PR per repo. |
+| 68 | SA-3b | Call security-scan.yml from every org repo | T | SEC | completed | Gitleaks runs on all 10 repos (PRs merged: foundation-cluster 48, deploy 11, backend 26, mcp 5, erp-mock 8, ui 4, client-NAME-config 1, frontend 6, registry 5, observability 13, all checks green). Semgrep on 5 of them; the other 5 deferred to TD-9. foundation-cluster carries a gitleaks allowlist for pinned sha256 checksums (control token still detected). |
+| 69 | SA-3c | Triage the 24 semgrep findings in 5 repos and turn semgrep on there | T | SEC | in progress | TD-9. |
+| 70 | SA-4 | Hold Desk network policy applied plus data-region rule | A,H | SEC | in progress | Open. |
+| 71 | SA-5 | Export of all audit records with a retention setting | A,H | SEC | in progress | Open. |
+| 72 | SA-6 | Draft compliance control mapping | H | SEC | in progress | Open. |
+| 73 | SA-7 | Signed agent commits so signed commits can be required later | T | SEC | in progress | Open. |
 
 ## Rules for moving status
 
