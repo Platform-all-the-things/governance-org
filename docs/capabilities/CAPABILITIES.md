@@ -115,6 +115,11 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 61 | DR-1 | Region allowlist residency check | T | SEC | completed | https://github.com/Platform-all-the-things/foundation-cluster/pull/34 (merged, CI green): data-residency schema and checker for adapter values, IaC variables and endpoints; unknown region codes fail closed. Folding it onto the compliance-profile.yaml of row 50 is open (batch 10). |
 | 62 | DR-2 | Azure IaC modules (plan-only, tofu validate) | H | HELM | built not verified | https://github.com/Platform-all-the-things/foundation-cluster/pull/29 (merged, CI green): plan-only Azure module validated with tofu validate and plan. Blocker: live account, credentials and spend. |
 | 63 | DR-3 | AWS IaC modules (plan-only, tofu validate) | H | HELM | built not verified | https://github.com/Platform-all-the-things/foundation-cluster/pull/31 (merged, CI green): plan-only AWS module validated with tofu validate and plan. Blocker: live account, credentials and spend. |
+| 64 | SA-1 | Approver authorization: approver group, allowlist, gateway shared secret; refusals audited | A,H | SEC | in progress | release-hold-desk-backend PR 24 (CI pending). Negative tests: no identity, no group, auditor/clerk, unlisted user, forged header without the gateway secret; chart refuses `authz.mode=off` and a missing gateway secret outside local. Source: security assessment finding. |
+| 65 | SA-2 | Durable hash-chained audit trail (file store on a volume, verified at startup) | A,H | SEC | in progress | release-hold-desk-backend PR 24. Restart continuity and tamper detection tested; chart PVC, single replica only. |
+| 66 | SA-2b | Shared Postgres audit store for several replicas (production) | A,H | SEC | in progress | Needs a database driver; the backend has no runtime dependencies. Decision needed to add one. Until then production keeps the in-memory trail (TD-7). |
+| 67 | SA-3 | Gitleaks and Semgrep in CI (reusable workflow) | T | SEC | in progress | governance-org PR 44 with `security-scan.yml` (reusable) and the shell-injection finding semgrep raised in `helm-chart-publish.yml` fixed. Adoption in the other repos is a follow-up (SA-3b). |
+| 68 | SA-3b | Call security-scan.yml from every org repo | T | SEC | in progress | Open. One small PR per repo. |
 
 ## Rules for moving status
 

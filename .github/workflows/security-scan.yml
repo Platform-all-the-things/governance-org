@@ -1,0 +1,57 @@
+name: security-scan
+
+# Secret and code scanning. Reusable: other repos call this with `uses: Platform-all-the-things/governance-org/.github/workflows/security-scan.yml@main`.
+# gitleaks scans the whole git history; semgrep runs its default ruleset (including GitHub Actions injection rules) and fails on any finding.
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  SEMGREP_VERSION: "1.190.0"
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned gitleaks
+        run: |
+          set -euo pipefail
+          curl -fsSLo "$RUNNER_TEMP/gl.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/gl.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
+          sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+      - name: Scan history for secrets
+        run: gitleaks git . --no-banner --redact --exit-code 1
+      - name: Control, the scanner must catch a planted key
+        run: |
+          set -euo pipefail
+          d="$(mktemp -d)"
+          # a GitHub token shaped string built at run time, so no secret-looking text sits in the repository
+          printf 'token = "ghp_%s"\n' "$(python3 -c 'import random,string; random.seed(7); print("".join(random.choices(string.ascii_letters + string.digits, k=36)))')" > "$d/leak.env"
+          if gitleaks dir "$d" --no-banner --redact >/dev/null 2>&1; then echo "FAIL: gitleaks missed a planted key"; exit 1; fi
+          echo "ok   gitleaks flags a planted key"
+
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned semgrep
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sg"
+          "$RUNNER_TEMP/sg/bin/pip" install --quiet "semgrep==${SEMGREP_VERSION}"
+          echo "$RUNNER_TEMP/sg/bin" >> "$GITHUB_PATH"
+      - name: Scan
+        run: semgrep --config p/default --metrics=off --error --quiet .
