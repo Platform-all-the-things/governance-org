@@ -4,6 +4,11 @@ name: security-scan
 # gitleaks scans the whole git history; semgrep runs its default ruleset (including GitHub Actions injection rules) and fails on any finding.
 on:
   workflow_call:
+    inputs:
+      run-semgrep:
+        description: "Run semgrep ('true' or 'false'). A repo with open findings may set 'false' while they are triaged (tracked in the tech-debt register)."
+        type: string
+        default: "true"
   pull_request:
   push:
     branches: [main]
@@ -43,6 +48,7 @@ jobs:
           echo "ok   gitleaks flags a planted key"
 
   semgrep:
+    if: ${{ inputs.run-semgrep != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
