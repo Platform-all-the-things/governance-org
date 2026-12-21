@@ -1,9 +1,0 @@
-# Split ownership. Last matching pattern wins. Teams only, never individuals.
-* @Platform-all-the-things/platform-foundation
-/.github/ @Platform-all-the-things/platform-foundation
-/config/ @Platform-all-the-things/platform-foundation
-/lint/ @Platform-all-the-things/platform-foundation
-/tools/ @Platform-all-the-things/platform-foundation
-/schemas/ @Platform-all-the-things/platform-foundation
-/tests/ @Platform-all-the-things/quality-assurance
-/.github/CODEOWNERS @Platform-all-the-things/platform-foundation

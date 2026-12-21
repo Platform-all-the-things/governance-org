@@ -37,7 +37,8 @@ jobs:
         run: |
           set -euo pipefail
           d="$(mktemp -d)"
-          printf 'aws_secret_access_key = "%s"\naws_access_key_id = "AKIA%s"\n' "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" "IOSFODNN7EXAMPLE" > "$d/leak.env"
+          # a GitHub token shaped string built at run time, so no secret-looking text sits in the repository
+          printf 'token = "ghp_%s"\n' "$(python3 -c 'import random,string; random.seed(7); print("".join(random.choices(string.ascii_letters + string.digits, k=36)))')" > "$d/leak.env"
           if gitleaks dir "$d" --no-banner --redact >/dev/null 2>&1; then echo "FAIL: gitleaks missed a planted key"; exit 1; fi
           echo "ok   gitleaks flags a planted key"
 

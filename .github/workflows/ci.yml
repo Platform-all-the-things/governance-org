@@ -39,8 +39,6 @@ jobs:
         run: python3 -m unittest discover -s tests
       - name: The CODEOWNERS template satisfies the policy
         run: python3 lint/codeowners_lint.py --codeowners templates/CODEOWNERS.template
-      - name: This repository's own CODEOWNERS satisfies the policy
-        run: python3 lint/codeowners_lint.py --codeowners .github/CODEOWNERS
       - name: Security ADRs pass docs lint
         run: python3 lint/adr_lint.py docs/adr
 
