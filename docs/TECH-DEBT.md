@@ -11,3 +11,4 @@ Add new items at the end with the next TD number. Status: todo, doing, done.
 | TD-4 | Chart signing: published GHCR charts carry build provenance only, no cosign signature; packages are private | Public visibility and tag cuts are KB's decision | KB makes packages public or approves a signing flow | 10g | todo |
 | TD-5 | Gateway-level circuit breaking: agentgateway 1.8.1 has no breaker policy, so breakers live in the backend only (row 55) | Upstream feature missing | agentgateway ships a breaker or outlier policy | 55b | todo |
 | TD-6 | Collector short component aliases are deprecated upstream (foundation-observability) | Works today | Next collector bump | - | todo |
+| TD-7 | Production audit trail is in memory (two replicas cannot share the file store); needs the Postgres audit store | Needs a database driver in a zero-dependency service | KB approves adding a driver (or an audit sidecar) | RSI-2b | todo |
