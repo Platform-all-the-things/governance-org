@@ -124,7 +124,14 @@ agentic platform (A), Helm deployment (H), observability (O). Rank 1 builds firs
 | 70 | SA-4 | Hold Desk network policy applied plus data-region rule | A,H | SEC | completed | release-hold-desk-deploy PR 12 (merged, all checks green incl. kind job network-policy: listed flows work; unlisted flows, other namespaces, the internet and private CIDRs are refused; DNS still works). Data-region rule: policy/data-region.yaml + scripts/check_data_region.py, unit tests with negatives; nothing allowed until a client profile lists verified regions. |
 | 71 | SA-5 | Export of all audit records with a retention setting | A,H | SEC | completed | release-hold-desk-backend PR 27 (merged, all checks green incl. real Postgres 17): GET /api/audit/export NDJSON with per-chain verification manifest, auditor group only (401/403 negatives, refusals audited, export audited), audit.retentionDays deletes whole finished chains only; refused without the database store. Immutable (write-once) storage for exports is cloud-gated. |
 | 72 | SA-6 | Draft compliance control mapping | H | SEC | completed | governance-org PR 48 (merged, all checks green): docs/compliance/CONTROL-MAPPING.md, 12 themes with evidence and named gaps; a draft for a compliance owner, not an attestation. |
-| 73 | SA-7 | Signed agent commits so signed commits can be required later | T | SEC | in progress | Needs a signing key registered on the committing account (KB decision). Signed commits are not required by any ruleset. |
+| 73 | SA-7 | Signed agent commits so signed commits can be required later | T | SEC | built not verified | KB chose Mac-only signing (2026-12-23). A dedicated ed25519 signing key is registered on c2pig (private half only on KB's Mac); commits made on the Mac can be signed. Cloud-session commits stay unsigned, so no ruleset can require signatures org-wide. Verified badge not yet exercised by a pushed commit. Cloud signing is TD-10. |
+| 74 | SA-8 | Hold Desk sign-in with standard OIDC (Keycloak as the local provider on kind; another provider by configuration only) | A,H | SEC | in progress | Open. |
+| 75 | AGENT-DEMO | Real kagent agent in the one-command demo instead of the stub (stub kept as fallback) | A,H | WF | in progress | Open. |
+| 76 | TEST-1 | Agent test strategy: contract tests for the ERP API and tool schemas | A,T | WF | in progress | Open. One combined agent and security strategy (KB). |
+| 77 | TEST-2 | Repeated golden hold cases gated on a pass rate, including never releasing without human approval | A,T | WF | in progress | Open. Deterministic stand-in agent in CI; live model part is built not verified. |
+| 78 | TEST-3 | Prompt injection through ERP fields, skills and tool responses | A,T | SEC | in progress | Open. |
+| 79 | TEST-4 | Tool abuse and data-leak tests | A,T | SEC | in progress | Open. |
+| 80 | TEST-5 | Test strategy document mapping the tests to the local, staging and production gates | T | SEC | in progress | Open. |
 
 ## Rules for moving status
 
