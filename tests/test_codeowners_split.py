@@ -28,9 +28,21 @@ class CodeownersSplitTests(unittest.TestCase):
         problems = linter.check_proposal(proposal, profiles, doc_path=PROPOSAL_DOC)
         self.assertEqual(problems, [])
 
-    def test_no_real_codeowners_file_added_in_governance_org(self):
-        # Proposal-only slice must not add or mutate real .github/CODEOWNERS.
-        self.assertFalse(os.path.exists(os.path.join(ROOT, ".github", "CODEOWNERS")))
+    def test_real_codeowners_file_exists_and_passes_the_org_policy(self):
+        # KB approved a real .github/CODEOWNERS for this repo (2026-12-24); it must satisfy config/codeowners-policy.yaml.
+        path = os.path.join(ROOT, ".github", "CODEOWNERS")
+        self.assertTrue(os.path.exists(path))
+        import subprocess, sys
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "lint", "codeowners_lint.py"), "--codeowners", path], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_codeowners_file_that_leaves_workflows_ownerless_is_refused(self):
+        import subprocess, sys, tempfile
+        with tempfile.NamedTemporaryFile("w", suffix="CODEOWNERS", delete=False) as fh:
+            fh.write("* @Platform-all-the-things/quality-assurance\n/.github/workflows/ @Platform-all-the-things/quality-assurance\n")
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "lint", "codeowners_lint.py"), "--codeowners", fh.name], capture_output=True, text=True)
+        os.unlink(fh.name)
+        self.assertNotEqual(r.returncode, 0)
 
     def test_missing_repo_profile_is_refused(self):
         proposal, profiles = _load_shipped()
