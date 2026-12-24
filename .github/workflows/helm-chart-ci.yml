@@ -55,8 +55,8 @@ on:
         type: string
         default: ""
 
-permissions:
-  contents: read
+# No permissions block on purpose: a called workflow can only narrow the caller's token, and a
+# top-level contents-only block would strip packages read from the private chart pull. Callers set their own.
 
 env:
   HELM_VERSION: v4.3.3
