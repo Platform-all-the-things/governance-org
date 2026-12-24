@@ -16,6 +16,10 @@ on:
         description: GHCR path charts are pushed under, e.g. ghcr.io/<namespace>/charts/<chart-name>
         type: string
         default: ""   # empty = github.repository_owner/charts
+      publish-libraries:
+        description: Also publish library charts. Off by default, because a library chart is packaged inside every application chart that depends on it, and one shared package name cannot be written by several repositories.
+        type: boolean
+        default: false
       default-branch:
         description: Branch the tagged commit must be reachable from
         type: string
@@ -58,8 +62,14 @@ jobs:
         with:
           persist-credentials: false
       - id: list
+        env:
+          PUBLISH_LIBRARIES: ${{ inputs.publish-libraries }}
         run: |
-          charts=$(for d in charts/*/; do [ -f "$d/Chart.yaml" ] && basename "$d"; done | jq -R -s -c 'split("\n")[:-1]')
+          charts=$(for d in charts/*/; do
+            [ -f "$d/Chart.yaml" ] || continue
+            if [ "$PUBLISH_LIBRARIES" != "true" ] && grep -q '^type: library' "$d/Chart.yaml"; then continue; fi
+            basename "$d"
+          done | jq -R -s -c 'split("\n")[:-1]')
           echo "charts=$charts" >> "$GITHUB_OUTPUT"
 
   publish:
