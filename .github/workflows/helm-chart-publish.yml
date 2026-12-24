@@ -108,6 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           ns="${NAMESPACE:-$OWNER/charts}"
+          ns="${ns,,}"   # OCI repository names must be lowercase; an owner such as Platform-all-the-things is not
           chart_dir="charts/$CHART"; [ -f "$chart_dir/Chart.yaml" ] || chart_dir="umbrella/$CHART"   # umbrella charts live outside charts/
           if grep -q '^dependencies:' "$chart_dir/Chart.yaml"; then helm dependency build "$chart_dir"; fi
           mkdir -p dist/pkg
