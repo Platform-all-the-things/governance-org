@@ -21,8 +21,9 @@ jobs:
         run: python3 lint/baseline_scan.py .
       - name: Licence file
         run: python3 lint/check_licence.py .
-      - name: Helm chart policy (metadata only; no charts live in this repo)
-        run: python3 lint/helm_policy.py charts . || true
+      - name: Helm chart policy (when charts/ exists)
+        run: |
+          if [ -d charts ]; then python3 lint/helm_policy.py charts .; else echo "no charts/ directory; skipping"; fi
 
   lint-tests:
     runs-on: ubuntu-latest
