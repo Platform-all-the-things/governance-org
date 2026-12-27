@@ -95,6 +95,7 @@ jobs:
           m=$(find "$RUNNER_TEMP/evidence" -name "*.json" -type f | head -n 1)
           echo "MANIFEST=$m" >> "$GITHUB_ENV"
           # The approvals endpoint lists the reviewers who approved this run's environment gate.
+          # shellcheck disable=SC2016
           mapfile -t approvers < <(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals" --jq --arg actor "$GITHUB_ACTOR" '[.[] | select(.state=="approved" and .user.login != $actor) | .user.login] | unique | .[]')
           [ "${#approvers[@]}" -ge 2 ] || { echo "staging gate requires two distinct approvers other than $GITHUB_ACTOR (got ${#approvers[@]})"; exit 1; }
           test_approver="${approvers[0]}"
