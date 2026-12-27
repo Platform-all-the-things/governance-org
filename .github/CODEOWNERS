@@ -2,8 +2,10 @@
 # Requiring these reviews is a branch ruleset setting and is applied separately by the org owner.
 * @Platform-all-the-things/platform-foundation
 /.github/ @Platform-all-the-things/platform-foundation
-/policy/ @Platform-all-the-things/platform-foundation
-/admission/ @Platform-all-the-things/platform-foundation
-/iac/ @Platform-all-the-things/platform-foundation
+/config/ @Platform-all-the-things/platform-foundation
+/docs/ @Platform-all-the-things/platform-foundation
+/lint/ @Platform-all-the-things/platform-foundation
+/schemas/ @Platform-all-the-things/platform-foundation
+/tools/ @Platform-all-the-things/platform-foundation
 /tests/ @Platform-all-the-things/quality-assurance
 /.github/CODEOWNERS @Platform-all-the-things/platform-foundation

@@ -31,6 +31,8 @@ env:
 jobs:
   verify-tag:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       chart-version: ${{ steps.check.outputs.chart_version }}
     steps:
@@ -55,6 +57,8 @@ jobs:
   discover:
     needs: verify-tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       charts: ${{ steps.list.outputs.charts }}
     steps:

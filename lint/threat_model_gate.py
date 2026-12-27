@@ -395,17 +395,13 @@ def evaluate_pr(
         )
         return triggers, [], problems
 
-    valid_found = False
     per_file_errors = []
     for cpath in checklist_paths:
         errs = validate_checklist(norm_head[cpath], security_owner=security_owner)
-        if not errs:
-            valid_found = True
-        else:
+        if errs:
             per_file_errors.extend([f"{cpath}: {e}" for e in errs])
 
-    if not valid_found:
-        problems.extend(per_file_errors)
+    problems.extend(per_file_errors)
 
     if pr_reviews_json:
         problems.extend(validate_pr_reviews(pr_reviews_json, required_reviewers=required_reviewers))
